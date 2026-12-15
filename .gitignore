@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+chroma_db_gemini_free/
+vector_sqlite_315/
+rag_answers_cache.json
+*.tmp
+
+accounts.sqlite3
+accounts.sqlite3-journal
+accounts.sqlite3-shm
+accounts.sqlite3-wal

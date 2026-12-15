@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171717">
+  <title>Chatbot tư vấn điện thoại | Hỏi đáp và lịch sử</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+
+<body>
+  <div class="app">
+    <div class="overlay" id="overlay" hidden></div>
+    <aside class="sidebar" id="sidebar" aria-label="Thanh bên và lịch sử trò chuyện">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-symbol">AI</div>
+          <div><strong>Chatbot điện thoại</strong></div>
+        </div>
+        <button type="button" class="new-chat" id="newChat">
+          <span class="plus" aria-hidden="true">＋</span> Cuộc trò chuyện mới
+        </button>
+      </div>
+
+      <!-- Mỗi tài khoản chỉ tải và xóa được lịch sử của chính mình. -->
+      <section class="history-area" aria-labelledby="historyTitle">
+        <div class="history-heading" id="historyTitle">LỊCH SỬ TRÒ CHUYỆN</div>
+        <p id="historyFeedback" class="history-feedback" role="status"></p>
+        <button type="button" class="history-retry" id="retryHistory" hidden>Tải lại lịch sử</button>
+        <div id="historyList" class="history-list" role="navigation" aria-label="Các cuộc trò chuyện"></div>
+        <div class="history-placeholder" id="historyEmpty" hidden>
+          <svg class="history-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 8v4l3 2" />
+            <circle cx="12" cy="12" r="9" />
+          </svg>
+          <strong>Chưa có lịch sử</strong>
+          <p>Gửi câu hỏi đầu tiên để lưu cuộc trò chuyện của bạn tại đây.</p>
+        </div>
+      </section>
+      <div class="sidebar-bottom">
+        <div class="online-dot"></div><span>Dữ liệu: 50 điện thoại · PDF</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-start">
+          <button type="button" class="icon-btn menu-toggle" id="openSidebar" aria-label="Mở thanh bên"
+            title="Mở thanh bên">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <span class="heading">Trợ lý tư vấn điện thoại</span>
+        </div>
+        <button class="account-placeholder" type="button" id="accountButton" title="Quản lý tài khoản"
+          aria-label="Mở quản lý tài khoản">
+          <span class="account-avatar" id="accountAvatar" aria-hidden="true">K</span>
+          <span class="account-info"><strong id="accountName">Khách</strong><small id="accountEmail">Chưa đăng
+              nhập</small></span>
+          <svg class="account-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </header>
+
+      <section class="messages" id="messages" role="log" aria-live="polite" aria-relevant="additions text">
+        <div class="chat-inner" id="chatInner">
+          <p class="loading-intro" id="loadingIntro">Đang tải tài khoản và lịch sử...</p>
+        </div>
+      </section>
+
+      <div class="composer-area">
+        <form class="composer" id="chatForm" autocomplete="off">
+          <label for="messageInput" class="sr-only">Nhập câu hỏi</label>
+          <textarea id="messageInput" rows="1" maxlength="1000" disabled
+            placeholder="Hỏi về PDF, ví dụ: giá 16prm bao nhiêu?" aria-label="Câu hỏi của bạn"></textarea>
+          <button class="send-btn" id="sendButton" type="submit" disabled aria-label="Gửi tin nhắn"
+            title="Gửi tin nhắn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="m6 12 6-6 6 6M12 6v12" />
+            </svg>
+          </button>
+        </form>
+        <p class="disclaimer">Chỉ trả lời từ PDF. Bạn có thể hỏi tiếp: “Pin của nó thì sao?” trong cùng cuộc trò chuyện.
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <!-- ĐĂNG NHẬP / ĐĂNG KÝ: gửi JSON đến web.py, dữ liệu được lưu trong SQLite + SQLAlchemy. -->
+  <div class="modal-scrim" id="authBackdrop" hidden>
+    <section class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <div class="auth-logo">AI</div>
+      <h2 id="authTitle">Đăng nhập vào Chatbot</h2>
+      <p class="auth-description">Đăng nhập để hỏi về điện thoại và xem lại các cuộc trò chuyện.</p>
+      <div class="auth-tabs">
+        <button type="button" id="tabLogin" class="auth-tab active">Đăng nhập</button>
+        <button type="button" id="tabRegister" class="auth-tab">Đăng ký</button>
+      </div>
+      <form id="authForm" class="stack-form" autocomplete="on">
+        <label id="nameLabel" hidden>Tên hiển thị
+          <input id="authName" type="text" autocomplete="name" maxlength="60" placeholder="Ví dụ: Nguyễn Văn A">
+        </label>
+        <label>Email
+          <input id="authEmail" type="email" autocomplete="username" required maxlength="254"
+            placeholder="you@example.com">
+        </label>
+        <label>Mật khẩu
+          <input id="authPassword" type="password" autocomplete="current-password" required minlength="8"
+            maxlength="128" placeholder="Tối thiểu 8 ký tự">
+        </label>
+        <p class="form-feedback" id="authFeedback" role="alert"></p>
+        <button type="submit" class="primary-button" id="authSubmit">Đăng nhập</button>
+      </form>
+      <p class="helper-text">Mỗi tài khoản có lịch sử riêng. Bạn có thể đăng nhập lại để tiếp tục cuộc trò chuyện.</p>
+    </section>
+  </div>
+
+  <!-- QUẢN LÝ TÀI KHOẢN -->
+  <div class="modal-scrim" id="profileBackdrop" hidden>
+    <section class="profile-card" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+      <div class="modal-heading">
+        <div>
+          <h2 id="profileTitle">Tài khoản của tôi</h2>
+          <p id="profileEmail">Email</p>
+        </div>
+        <button type="button" id="closeProfile" class="close-button" aria-label="Đóng">✕</button>
+      </div>
+      <form id="nameForm" class="stack-form">
+        <label>Tên hiển thị
+          <input type="text" id="profileName" maxlength="60" required>
+        </label>
+        <button type="submit" class="secondary-button">Cập nhật tên</button>
+      </form>
+      <div class="modal-divider"></div>
+      <form id="passwordForm" class="stack-form">
+        <strong>Đổi mật khẩu</strong>
+        <label>Mật khẩu hiện tại<input type="password" id="oldPassword" required
+            autocomplete="current-password"></label>
+        <label>Mật khẩu mới<input type="password" id="newPassword" required minlength="8" maxlength="128"
+            autocomplete="new-password"></label>
+        <button type="submit" class="secondary-button">Đổi mật khẩu</button>
+      </form>
+      <p class="form-feedback" id="profileFeedback" role="status"></p>
+      <button type="button" class="logout-button" id="logoutButton">Đăng xuất</button>
+    </section>
+  </div>
+</body>
+
+</html>
