@@ -11,3 +11,4 @@ accounts.sqlite3
 accounts.sqlite3-journal
 accounts.sqlite3-shm
 accounts.sqlite3-wal
+chup_minh_chung.py
